@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f3">
+  <title>Ayah &amp; Every Day — A space to reflect</title>
+  <script>
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('ayah-prefs-v1')) || {};
+        var d = document.documentElement;
+        var dark = p.theme === 'dark' || (p.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var lang = p.lang === 'ar' ? 'ar' : 'en';
+        d.dataset.theme = dark ? 'dark' : 'light';
+        d.lang = lang;
+        d.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="surahs.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home" data-i18n-attr="aria-label:brand.aria" aria-label="Ayah and Every Day home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span><strong data-i18n="brand.name">ayah</strong><small data-i18n="brand.sub">&amp; EVERY DAY</small></span>
+      </a>
+      <p class="sidebar-label" data-i18n="side.label">YOUR SPACE</p>
+      <nav class="navigation" aria-label="Main navigation" data-i18n-attr="aria-label:nav.aria">
+        <a href="#home" data-route="home"><span aria-hidden="true">⌂</span> <span data-i18n="nav.home">Home</span></a>
+        <a href="#read" data-route="read"><span aria-hidden="true">▤</span> <span data-i18n="nav.read">Read the Quran</span></a>
+        <a href="#tafsir" data-route="tafsir"><span aria-hidden="true">❖</span> <span data-i18n="nav.tafsir">Tafsir</span></a>
+        <a href="#explore" data-route="explore"><span aria-hidden="true">✧</span> <span data-i18n="nav.explore">Explore themes</span></a>
+        <a href="#journal" data-route="journal"><span aria-hidden="true">▧</span> <span data-i18n="nav.journal">Reflection journal</span></a>
+        <a href="#saved" data-route="saved"><span aria-hidden="true">♡</span> <span data-i18n="nav.saved">Saved</span></a>
+        <a href="#journey" data-route="journey"><span aria-hidden="true">◷</span> <span data-i18n="nav.journey">My journey</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <!-- <span class="sidebar-sparkle" aria-hidden="true">✺</span> -->
+        <p data-i18n="side.quote">A little time with the Quran can bring light to your day.</p>
+        <!-- <span data-i18n="side.tag">ONE PAGE AT A TIME</span> -->
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <a href="#home" class="mobile-brand"><span aria-hidden="true">✦</span> <strong data-i18n="brand.name">ayah</strong> <span data-i18n="brand.sub">&amp; EVERY DAY</span></a>
+        <span class="topbar-greeting"><span data-i18n="top.greeting">A little space for your soul</span> <span aria-hidden="true">✧</span></span>
+        <div class="topbar-actions">
+          <button id="lang-toggle" class="chip" type="button"></button>
+          <button id="theme-toggle" class="chip chip-icon" type="button"></button>
+          <a class="topbar-link" href="#read"><span data-i18n="top.open">Open the Quran</span> <span class="arr" aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+      <div class="mobile-nav-wrap">
+        <nav class="mobile-nav" aria-label="Mobile navigation" data-i18n-attr="aria-label:nav.mobileAria">
+          <a href="#home" data-route="home" data-i18n="mnav.home">Home</a>
+          <a href="#read" data-route="read" data-i18n="mnav.read">Read</a>
+          <a href="#tafsir" data-route="tafsir" data-i18n="mnav.tafsir">Tafsir</a>
+          <a href="#explore" data-route="explore" data-i18n="mnav.explore">Explore</a>
+          <a href="#journal" data-route="journal" data-i18n="mnav.journal">Journal</a>
+          <a href="#saved" data-route="saved" data-i18n="mnav.saved">Saved</a>
+          <a href="#journey" data-route="journey" data-i18n="mnav.journey">Journey</a>
+        </nav>
+      </div>
+      <div id="storage-message" class="notice error" role="alert" hidden></div>
+
+      <!-- HOME -->
+      <section id="home" class="page" aria-labelledby="home-title">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow"><span class="gold-dot"></span> <span data-i18n="home.eyebrow">A MOMENT FOR YOU</span></p>
+            <h1 id="home-title" data-i18n-html="home.title">A little closer,<br><em>every day.</em></h1>
+            <p class="lead" data-i18n="home.lead">Make space for the words that matter. Read, reflect, and find your own rhythm with the Quran.</p>
+            <div class="hero-actions">
+              <a class="button button-dark" href="#read"><span data-i18n="home.begin">Begin reading</span> <span class="arr" aria-hidden="true">↗</span></a>
+              <a class="text-link" href="#tafsir"><span data-i18n="home.tafsir">Explore the Tafsir</span> <span class="arr" aria-hidden="true">→</span></a>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-moon"></div><div class="art-star star-one">✦</div><div class="art-star star-two">✧</div><div class="art-star star-three">✦</div><div class="art-arch"><div class="book"><span></span><span></span></div></div><p data-i18n="home.art">READ · REFLECT · GROW</p></div>
+        </div>
+
+        <div class="votd" id="votd">
+          <p class="eyebrow" data-i18n="home.votd">VERSE OF THE DAY</p>
+          <div id="votd-body" aria-live="polite"></div>
+        </div>
+
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="home.practice">YOUR DAILY PRACTICE</p><h2 data-i18n="home.start">Start wherever you are.</h2></div><span class="heading-note" data-i18n="home.note">A meaningful moment is enough.</span></div>
+        <div class="feature-grid">
+          <a class="feature-card card-sage" href="#read"><span class="card-icon" aria-hidden="true">▤</span><span class="card-number" data-i18n="card.read.label">01 / READ</span><h3 data-i18n="card.read.title">Spend time with the Quran.</h3><p data-i18n="card.read.text">Read the Arabic text with its English translation, surah by surah.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+          <a class="feature-card card-sand" href="#tafsir"><span class="card-icon" aria-hidden="true">❖</span><span class="card-number" data-i18n="card.tafsir.label">02 / TAFSIR</span><h3 data-i18n="card.tafsir.title">Understand each verse.</h3><p data-i18n="card.tafsir.text">Read classical commentary from respected scholars, verse by verse.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+          <a class="feature-card card-blush" href="#explore"><span class="card-icon" aria-hidden="true">✧</span><span class="card-number" data-i18n="card.explore.label">03 / DISCOVER</span><h3 data-i18n="card.explore.title">Explore what’s on your heart.</h3><p data-i18n="card.explore.text">Choose a theme and open the verses that speak to it.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+          <a class="feature-card card-sand" href="#journal"><span class="card-icon" aria-hidden="true">▧</span><span class="card-number" data-i18n="card.journal.label">04 / REFLECT</span><h3 data-i18n="card.journal.title">Make room for reflection.</h3><p data-i18n="card.journal.text">Write down your thoughts and return to them later.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+          <a class="feature-card card-blush" href="#saved"><span class="card-icon" aria-hidden="true">♡</span><span class="card-number" data-i18n="card.saved.label">05 / SAVED</span><h3 data-i18n="card.saved.title">Keep verses close.</h3><p data-i18n="card.saved.text">Save verses and pages so they are always one tap away.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+          <a class="feature-card card-sage" href="#journey"><span class="card-icon" aria-hidden="true">◷</span><span class="card-number" data-i18n="card.journey.label">06 / JOURNEY</span><h3 data-i18n="card.journey.title">Walk at your own pace.</h3><p data-i18n="card.journey.text">Track the surahs you have read and set a gentle goal.</p><span class="round-arrow arr" aria-hidden="true">↗</span></a>
+        </div>
+        <div class="home-bottom">
+          <div><span class="quote-mark" aria-hidden="true">“</span><p data-i18n-html="home.quote">Let the journey be gentle.<br><em>There is beauty in showing up.</em></p><span class="small-caps" data-i18n="home.quoteTag">A NOTE FOR YOUR JOURNEY</span></div>
+          <a href="#journey" class="journey-teaser"><span class="teaser-icon" aria-hidden="true">◷</span><span><strong data-i18n="home.teaserTitle">Your journey, your pace</strong><small id="home-progress"></small></span><span class="arr" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+      <!-- READ -->
+      <section id="read" class="page" aria-labelledby="read-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="read.eyebrow">READ AT YOUR OWN PACE</p><h1 id="read-title" data-i18n-html="read.title">A moment with <em>the Quran.</em></h1><p class="lead" data-i18n="read.lead">Read any surah in the original Arabic with the Clear Quran English translation, or open the PDF edition.</p></div>
+        <div class="tabs" role="tablist" aria-label="Reading mode" data-i18n-attr="aria-label:read.modeAria">
+          <button class="tab" id="tab-text" role="tab" type="button" aria-controls="panel-text" aria-selected="true" data-i18n="read.tabText">Quran text</button>
+          <button class="tab" id="tab-pdf" role="tab" type="button" aria-controls="panel-pdf" aria-selected="false" tabindex="-1" data-i18n="read.tabPdf">PDF edition (English)</button>
+        </div>
+
+        <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+          <div class="controls">
+            <div class="field grow"><label for="surah-select" data-i18n="read.surah">Surah</label><select id="surah-select"></select></div>
+            <div class="field"><label for="view-select" data-i18n="read.show">Show</label>
+              <select id="view-select">
+                <option value="ar" data-i18n="read.viewAr">Arabic</option>
+                <option value="en" data-i18n="read.viewEn">Translation</option>
+                <option value="both" data-i18n="read.viewBoth">Arabic + translation</option>
+              </select>
+            </div>
+            <div class="field"><span class="label" data-i18n="read.size">Arabic text size</span>
+              <div class="size-buttons"><button class="button button-outline" id="size-down" type="button" data-i18n-attr="aria-label:read.smaller" aria-label="Smaller text">A−</button><button class="button button-outline" id="size-up" type="button" data-i18n-attr="aria-label:read.larger" aria-label="Larger text">A+</button></div>
+            </div>
+          </div>
+          <div id="surah-view" class="verses" data-view="both"></div>
+          <div class="surah-nav" id="surah-nav" hidden>
+            <button class="button button-outline" id="prev-surah" type="button"><span class="arr" aria-hidden="true">←</span> <span data-i18n="read.prev">Previous surah</span></button>
+            <button class="button button-dark" id="mark-surah" type="button"></button>
+            <button class="button button-outline" id="next-surah" type="button"><span data-i18n="read.next">Next surah</span> <span class="arr" aria-hidden="true">→</span></button>
+          </div>
+          <div class="source-note"><strong data-i18n="read.sourceTitle">About the text</strong><p data-i18n="read.sourceText">Arabic text: Uthmani script (Tanzil project). English: Clear Quran by Talal Itani (ClearQuran). Text is loaded from the AlQuran Cloud API and needs an internet connection.</p></div>
+        </div>
+
+        <div id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf" hidden>
+          <div class="reader-toolbar"><form id="page-form" class="page-form"><label for="page-input" data-i18n="pdf.page">PDF page</label><input id="page-input" type="number" min="1" max="291" required value="1"><button class="button button-dark" type="submit" data-i18n="pdf.go">Go to page</button></form><div class="toolbar-actions"><button class="button button-outline" id="bookmark-page" type="button"></button><button class="button button-outline" id="read-page" type="button"></button></div></div>
+          <p class="helper" data-i18n="pdf.helper">Page numbers refer to the PDF, not necessarily the printed page number. When you navigate inside the PDF, update the page number above before saving or marking it read.</p>
+          <div class="pdf-frame"><iframe id="pdf-viewer" title="Quran English translation PDF" data-i18n-attr="title:pdf.frameTitle"></iframe></div>
+          <p class="helper"><span data-i18n="pdf.fallback">PDF not displaying?</span> <a id="pdf-link" href="quran-in-english-clearquran-edtion-god-pdf-for-print/Quran.pdf" target="_blank" rel="noopener"><span data-i18n="pdf.openNew">Open the original PDF in a new tab</span> ↗</a></p>
+          <div class="source-note"><strong data-i18n="pdf.aboutTitle">About this edition</strong><p data-i18n="pdf.aboutText">English translation by Talal Itani, published by ClearQuran. This app displays the supplied PDF without changing its text. Please consult the edition’s own license before sharing or reusing it.</p></div>
+        </div>
+      </section>
+
+      <!-- TAFSIR -->
+      <section id="tafsir" class="page" aria-labelledby="tafsir-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="tafsir.eyebrow">UNDERSTAND THE VERSES</p><h1 id="tafsir-title" data-i18n-html="tafsir.title">Tafsir, <em>verse by verse.</em></h1><p class="lead" data-i18n="tafsir.lead">Choose a verse and a Tafsir book to read the scholars’ explanation of its meaning and context.</p></div>
+        <div class="controls">
+          <div class="field grow"><label for="tafsir-surah" data-i18n="tafsir.surah">Surah</label><select id="tafsir-surah"></select></div>
+          <div class="field"><label for="tafsir-ayah" data-i18n="tafsir.verse">Verse</label><select id="tafsir-ayah"></select></div>
+          <div class="field grow"><label for="tafsir-book" data-i18n="tafsir.book">Tafsir book</label><select id="tafsir-book"></select></div>
+        </div>
+        <div id="tafsir-view"></div>
+        <div class="source-note"><strong data-i18n="tafsir.noteTitle">Please note</strong><p data-i18n="tafsir.noteText">Tafsir is human scholarship that explains the Quran; it is not part of the Quran itself. Different books have different methods and levels of detail, and some cover several verses together. For rulings or personal questions, consult a qualified scholar. Commentary is loaded from the Tafsir API (spa5k) and AlQuran Cloud and needs an internet connection.</p></div>
+      </section>
+
+      <!-- EXPLORE -->
+      <section id="explore" class="page" aria-labelledby="explore-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="explore.eyebrow">A PLACE TO BEGIN</p><h1 id="explore-title" data-i18n-html="explore.title">What’s on <em>your heart?</em></h1><p class="lead" data-i18n="explore.lead">Choose a theme. Each card offers a gentle question to reflect on and verses to read in context.</p></div>
+        <div class="theme-grid" id="theme-grid"></div>
+        <div class="source-note"><strong data-i18n="explore.noteTitle">Read in context</strong><p data-i18n="explore.noteText">The questions are our own prompts, and the verses are only starting points. Read the verses around them and open the Tafsir for their meaning.</p></div>
+      </section>
+
+      <!-- JOURNAL -->
+      <section id="journal" class="page" aria-labelledby="journal-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="journal.eyebrow">PAUSE &amp; REFLECT</p><h1 id="journal-title" data-i18n-html="journal.title">A space for <em>your thoughts.</em></h1><p class="lead" data-i18n="journal.lead">Write freely. Your reflections stay in this browser on this device.</p></div>
+        <div class="journal-layout">
+          <form id="journal-form" class="panel journal-form">
+            <h2 data-i18n="journal.new">A new reflection</h2>
+            <p class="helper" data-i18n="journal.prompt">What stayed with you today?</p>
+            <label for="note-title"><span data-i18n="journal.titleLabel">Title</span> <span class="optional" data-i18n="optional">(optional)</span></label>
+            <input id="note-title" maxlength="100" placeholder="Give this moment a name" data-i18n-attr="placeholder:journal.titlePh">
+            <div class="two-cols">
+              <div><label for="note-verse"><span data-i18n="journal.verse">Verse</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="note-verse" inputmode="numeric" maxlength="7" placeholder="2:255" dir="ltr"></div>
+              <div><label for="note-page"><span data-i18n="journal.page">PDF page</span> <span class="optional" data-i18n="optional">(optional)</span></label><input id="note-page" type="number" min="1" max="291" placeholder="12" dir="ltr"></div>
+            </div>
+            <label for="note-body" data-i18n="journal.body">Your reflection</label>
+            <textarea id="note-body" rows="7" required maxlength="5000" placeholder="Begin wherever you are..." data-i18n-attr="placeholder:journal.bodyPh" dir="auto"></textarea>
+            <button class="button button-dark" type="submit"><span data-i18n="journal.save">Save reflection</span> <span class="arr" aria-hidden="true">↗</span></button>
+          </form>
+          <div><div class="list-heading"><h2 data-i18n="journal.list">Your reflections</h2><span id="note-count" class="count"></span></div><div id="notes-list" class="items-list"></div></div>
+        </div>
+      </section>
+
+      <!-- SAVED -->
+      <section id="saved" class="page" aria-labelledby="saved-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="saved.eyebrow">KEEP CLOSE</p><h1 id="saved-title" data-i18n-html="saved.title">Verses to <em>return to.</em></h1><p class="lead" data-i18n="saved.lead">Save verses as you read, and find them here whenever you need them.</p></div>
+        <div class="list-heading"><h2 data-i18n="saved.verses">Saved verses</h2><span id="verse-count" class="count"></span></div><div id="verses-list" class="items-list"></div>
+        <div class="list-heading spaced"><h2 data-i18n="saved.pages">Saved PDF pages</h2><span id="bookmark-count" class="count"></span></div><div id="bookmarks-list" class="items-list"></div>
+      </section>
+
+      <!-- JOURNEY -->
+      <section id="journey" class="page" aria-labelledby="journey-title" hidden>
+        <div class="page-intro"><p class="eyebrow" data-i18n="journey.eyebrow">SMALL STEPS, MEANINGFUL MOMENTS</p><h1 id="journey-title" data-i18n-html="journey.title">Your journey, <em>your pace.</em></h1><p class="lead" data-i18n="journey.lead">A little consistency goes a long way. Mark surahs and pages as read to see how far you have come.</p></div>
+        <div class="journey-grid">
+          <div class="panel progress-panel">
+            <p class="eyebrow" data-i18n="journey.surahs">SURAHS READ</p>
+            <div class="progress-number"><span id="surahs-read">0</span><small> / 114</small></div>
+            <div class="progress-track" role="progressbar" aria-label="Surahs marked read" data-i18n-attr="aria-label:journey.surahsAria" aria-valuemin="0" aria-valuemax="114" aria-valuenow="0" id="surah-bar"><span id="surah-fill"></span></div>
+            <p class="eyebrow second" data-i18n="journey.pdfPages">PDF PAGES READ</p>
+            <div class="progress-number small"><span id="pages-read">0</span><small> / 291</small></div>
+            <div class="progress-track" role="progressbar" aria-label="PDF pages marked read" data-i18n-attr="aria-label:journey.pagesAria" aria-valuemin="0" aria-valuemax="291" aria-valuenow="0" id="progress-bar"><span id="progress-fill"></span></div>
+            <p class="helper" data-i18n="journey.helper">Each surah or page is counted once. Mark them as read from the reader.</p>
+            <a href="#read" class="button button-dark"><span data-i18n="journey.continue">Continue reading</span> <span class="arr" aria-hidden="true">↗</span></a>
+          </div>
+          <div class="panel goal-panel">
+            <p class="eyebrow" data-i18n="journey.goalEyebrow">A GENTLE INTENTION</p>
+            <h2 data-i18n="journey.goalTitle">Set a reading goal.</h2>
+            <p data-i18n="journey.goalText">Choose how many PDF pages you’d like to read. Your goal is personal, not a deadline.</p>
+            <form id="goal-form"><label for="goal-input" data-i18n="journey.goalLabel">Your page goal</label><div class="goal-controls"><input type="number" id="goal-input" min="1" max="291" required><button type="submit" class="button button-outline" data-i18n="journey.goalSave">Save goal</button></div></form>
+            <p id="goal-message" class="goal-message"></p>
+          </div>
+        </div>
+        <div class="source-note"><strong data-i18n="journey.noteTitle">A note on your progress</strong><p data-i18n="journey.noteText">Progress is based on what you manually mark as read, not automatic tracking. Your data is stored only in this browser and may be lost if browser data is cleared.</p></div>
+      </section>
+
+      <footer><span><span aria-hidden="true">✦</span> &nbsp; <span data-i18n="brand.name">ayah</span> <span class="footer-sub" data-i18n="brand.sub">&amp; EVERY DAY</span></span><span data-i18n="footer.tag">Built with love by <i>Abdelilah HSSASSA.</i></span><a href="#read"><span data-i18n="footer.about">About the translation</span> <span class="arr" aria-hidden="true">↗</span></a></footer>
+    </main>
+  </div>
+</body>
+</html>
