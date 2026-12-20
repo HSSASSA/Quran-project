@@ -1,0 +1,59 @@
+{
+  "id": "./",
+  "name": "Ayah & Every Day",
+  "short_name": "Ayah Daily",
+  "description": "A daily Quran verse, Tafsir, and a space for reflection.",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f8f3",
+  "theme_color": "#193c35",
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icons/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's Ayah",
+      "short_name": "Today",
+      "url": "./#home",
+      "icons": [
+        {
+          "src": "icons/app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Read Quran",
+      "short_name": "Read",
+      "url": "./#read",
+      "icons": [
+        {
+          "src": "icons/app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Tafsir",
+      "short_name": "Tafsir",
+      "url": "./#tafsir",
+      "icons": [
+        {
+          "src": "icons/app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}

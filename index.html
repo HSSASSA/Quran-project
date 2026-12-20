@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8f3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/app-icon.svg">
   <title>Ayah &amp; Every Day — A space to reflect</title>
   <script>
     (function () {
@@ -22,6 +28,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="mobile-app.css">
   <script src="surahs.js" defer></script>
   <script src="i18n.js" defer></script>
   <script src="app.js" defer></script>
@@ -88,10 +95,16 @@
           <div class="hero-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-moon"></div><div class="art-star star-one">✦</div><div class="art-star star-two">✧</div><div class="art-star star-three">✦</div><div class="art-arch"><div class="book"><span></span><span></span></div></div><p data-i18n="home.art">READ · REFLECT · GROW</p></div>
         </div>
 
-        <div class="votd" id="votd">
-          <p class="eyebrow" data-i18n="home.votd">VERSE OF THE DAY</p>
+        <div class="votd today-card" id="votd">
+          <div class="today-card-head"><p class="eyebrow" data-i18n="home.votd">VERSE OF THE DAY</p><span class="today-date" id="today-date"></span></div>
           <div id="votd-body" aria-live="polite"></div>
         </div>
+
+        <section class="notification-card" aria-labelledby="reminder-title">
+          <div class="notification-copy"><span class="notification-icon" aria-hidden="true">☾</span><div><p class="eyebrow" data-i18n="notify.eyebrow">A DAILY PAUSE</p><h2 id="reminder-title" data-i18n="notify.title">An Ayah, right when you need it.</h2><p id="notification-status" class="helper"></p></div></div>
+          <div class="notification-controls"><label for="notification-time" data-i18n="notify.time">Reminder time</label><input id="notification-time" type="time" value="07:00"><button id="enable-notifications" class="button button-dark" type="button" data-i18n="notify.enable">Enable daily reminder</button><button id="install-app" class="button button-outline" type="button" data-i18n="notify.install" hidden>Install app</button></div>
+          <p class="notification-footnote" data-i18n="notify.footnote">Installed mobile browsers provide the most reliable reminders. Background delivery still depends on your device and browser settings.</p>
+        </section>
 
         <div class="section-heading"><div><p class="eyebrow" data-i18n="home.practice">YOUR DAILY PRACTICE</p><h2 data-i18n="home.start">Start wherever you are.</h2></div><span class="heading-note" data-i18n="home.note">A meaningful moment is enough.</span></div>
         <div class="feature-grid">
@@ -220,8 +233,25 @@
         <div class="source-note"><strong data-i18n="journey.noteTitle">A note on your progress</strong><p data-i18n="journey.noteText">Progress is based on what you manually mark as read, not automatic tracking. Your data is stored only in this browser and may be lost if browser data is cleared.</p></div>
       </section>
 
+      <nav class="bottom-nav" aria-label="App navigation" data-i18n-attr="aria-label:nav.mobileAria">
+        <a href="#home" data-route="home"><span aria-hidden="true">⌂</span><span data-i18n="mnav.today">Today</span></a>
+        <a href="#read" data-route="read"><span aria-hidden="true">▤</span><span data-i18n="mnav.read">Read</span></a>
+        <a href="#tafsir" data-route="tafsir"><span aria-hidden="true">❖</span><span data-i18n="mnav.tafsir">Tafsir</span></a>
+        <a href="#saved" data-route="saved"><span aria-hidden="true">♡</span><span data-i18n="mnav.saved">Saved</span></a>
+        <a href="#journey" data-route="journey"><span aria-hidden="true">◷</span><span data-i18n="mnav.journey">Journey</span></a>
+      </nav>
       <footer><span><span aria-hidden="true">✦</span> &nbsp; <span data-i18n="brand.name">ayah</span> <span class="footer-sub" data-i18n="brand.sub">&amp; EVERY DAY</span></span><span data-i18n="footer.tag">Built with love by <i>Abdelilah HSSASSA.</i></span><a href="#read"><span data-i18n="footer.about">About the translation</span> <span class="arr" aria-hidden="true">↗</span></a></footer>
     </main>
   </div>
+
+  <dialog id="tafsir-sheet" class="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <header class="sheet-header"><div><p class="eyebrow" id="sheet-ref"></p><h2 id="sheet-title" data-i18n="sheet.title">Tafsir &amp; context</h2></div><button id="close-tafsir-sheet" class="icon-button" type="button" data-i18n-attr="aria-label:sheet.close" aria-label="Close Tafsir">×</button></header>
+    <div id="sheet-verse" class="sheet-verse"></div>
+    <div class="sheet-sources"><div class="field"><label for="sheet-tafsir-book" data-i18n="tafsir.book">Tafsir book</label><select id="sheet-tafsir-book"></select></div><div id="sheet-commentary" aria-live="polite"></div>
+      <article class="external-source"><span class="source-seal" aria-hidden="true">م</span><div><p class="eyebrow" data-i18n="sheet.mizanEyebrow">FURTHER READING</p><h3 data-i18n="sheet.mizanTitle">Al-Mizan in the Tafsir of the Qur'an</h3><p data-i18n="sheet.mizanText">Al-Tabatabai's detailed commentary, volume 1, in the Madrasat al-Wahy reader.</p><a class="button button-outline" href="https://madrasatalwahy.org/Document/Book/Details/10113/%D8%AA%D9%81%D8%B3%D9%8A%D8%B1-%D8%A7%D9%84%D9%85%D9%8A%D8%B2%D8%A7%D9%86-%D8%AC1?page=1" target="_blank" rel="noopener"><span data-i18n="sheet.mizanOpen">Open Al-Mizan reader</span> <span class="arr">↗</span></a></div></article>
+    </div>
+    <footer class="sheet-footer"><a id="sheet-full-page" class="button button-dark" href="#tafsir"><span data-i18n="sheet.fullPage">Open full Tafsir page</span> <span class="arr">↗</span></a></footer>
+  </dialog>
 </body>
 </html>

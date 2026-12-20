@@ -67,7 +67,9 @@ const prefs = {
   lang: docEl.lang === 'ar' ? 'ar' : 'en',
   view: null,
   tafsir: null,
-  size: 2
+  size: 2,
+  notifications: false,
+  notificationTime: '07:00'
 };
 
 try {
@@ -76,6 +78,8 @@ try {
     if (['ar', 'en', 'both'].includes(stored.view)) prefs.view = stored.view;
     if (TAFSIRS.some(book => book.id === stored.tafsir)) prefs.tafsir = stored.tafsir;
     if (Number.isInteger(stored.size) && stored.size >= 0 && stored.size < ARABIC_SIZES.length) prefs.size = stored.size;
+    if (typeof stored.notifications === 'boolean') prefs.notifications = stored.notifications;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(stored.notificationTime || '')) prefs.notificationTime = stored.notificationTime;
   }
 } catch (error) { /* defaults apply */ }
 
@@ -86,7 +90,7 @@ if (!prefs.tafsir) prefs.tafsir = defaultTafsir();
 
 function savePrefs() {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, lang: prefs.lang, view: prefs.view, tafsir: prefs.tafsir, size: prefs.size }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, lang: prefs.lang, view: prefs.view, tafsir: prefs.tafsir, size: prefs.size, notifications: prefs.notifications, notificationTime: prefs.notificationTime }));
   } catch (error) { /* preferences just won't persist */ }
 }
 
@@ -369,23 +373,47 @@ function enterHome() {
   renderVerseOfTheDay();
 }
 
+function dailyReference(date = new Date()) {
+  const dayNumber = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  return parseRef(DAILY_VERSES[dayNumber % DAILY_VERSES.length]);
+}
+
+function dailyKey(date = new Date()) {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
 async function renderVerseOfTheDay() {
   const token = ++votdToken;
   const body = $('votd-body');
   const now = new Date();
-  const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-  const { s, a } = parseRef(DAILY_VERSES[dayNumber % DAILY_VERSES.length]);
+  const { s, a } = dailyReference(now);
+  $('today-date').textContent = now.toLocaleDateString(prefs.lang, { weekday: 'long', month: 'short', day: 'numeric' });
   body.replaceChildren(loadingBox());
   try {
     const verse = await getVerse(s, a);
     if (token !== votdToken) return;
-    const refRow = el('div', 'votd-ref');
-    refRow.append(
-      el('span', 'meta', `${surahName(s)} · ${toNum(s)}:${toNum(a)}`),
-      link(t('saved.read'), `#read/${s}/${a}`, 'text-link'),
-      link(t('act.tafsir'), `#tafsir/${s}/${a}`, 'text-link')
-    );
-    body.replaceChildren(verseText(verse, s), refRow);
+    const ref = `${surahName(s)} - ${toNum(s)}:${toNum(a)}`;
+    const actions = el('div', 'votd-actions');
+    const tafsirButton = el('button', 'button button-dark', `${t('home.detailTafsir')} \u2197`);
+    tafsirButton.type = 'button';
+    tafsirButton.addEventListener('click', () => openTafsirSheet(s, a));
+    const saveButton = el('button', 'button button-outline');
+    saveButton.type = 'button';
+    saveButton.dataset.ref = refKey(s, a);
+    saveButton.addEventListener('click', () => { if (toggleInList('verseBookmarks', refKey(s, a))) { refreshSaveButton(saveButton); renderSaved(); } });
+    saveButton.dataset.action = 'save';
+    refreshSaveButton(saveButton);
+    const read = link(t('saved.read'), `#read/${s}/${a}`, 'button button-outline');
+    actions.append(tafsirButton, saveButton, read);
+    const meta = el('div', 'votd-ref');
+    meta.append(el('span', 'meta', ref));
+    const preview = el('div', 'today-tafsir-preview');
+    preview.append(el('strong', '', t('home.previewTitle')), el('p', '', t('home.previewLoading')));
+    body.replaceChildren(verseText(verse, s), meta, preview, actions);
+    const previewBook = TAFSIRS.find(book => book.id === (prefs.lang === 'ar' ? 'ar-muyassar' : 'en-ibn-kathir'));
+    loadTafsir(previewBook, s, a).then(text => {
+      if (token === votdToken) preview.querySelector('p').textContent = text || t('tafsir.empty');
+    }).catch(() => { if (token === votdToken) preview.remove(); });
   } catch (error) {
     if (token !== votdToken) return;
     const message = el('p', 'helper', t('votd.error'));
@@ -490,7 +518,11 @@ function buildAyah(n, ayah) {
   save.dataset.action = 'save';
   save.dataset.ref = ref;
   save.setAttribute('aria-label', t('act.saveAria', { ref }));
-  const tafsir = link(t('act.tafsir'), `#tafsir/${n}/${ayah.n}`, 'mini');
+  const tafsir = el('button', 'mini', t('act.tafsir'));
+  tafsir.type = 'button';
+  tafsir.dataset.action = 'open-tafsir';
+  tafsir.dataset.surah = String(n);
+  tafsir.dataset.ayah = String(ayah.n);
   tafsir.setAttribute('aria-label', t('act.tafsirAria', { ref }));
   const reflect = link(t('act.reflect'), `#journal/${n}/${ayah.n}`, 'mini');
   reflect.setAttribute('aria-label', t('act.reflectAria', { ref }));
@@ -533,12 +565,14 @@ function toggleInList(listName, value) {
 }
 
 $('surah-view').addEventListener('click', event => {
-  const button = event.target.closest('[data-action="save"]');
-  if (!button) return;
-  if (toggleInList('verseBookmarks', button.dataset.ref)) {
-    refreshSaveButton(button);
+  const saveButton = event.target.closest('[data-action="save"]');
+  if (saveButton && toggleInList('verseBookmarks', saveButton.dataset.ref)) {
+    refreshSaveButton(saveButton);
     renderSaved();
+    return;
   }
+  const tafsirButton = event.target.closest('[data-action="open-tafsir"]');
+  if (tafsirButton) openTafsirSheet(Number(tafsirButton.dataset.surah), Number(tafsirButton.dataset.ayah));
 });
 $('surah-select').addEventListener('change', event => { location.hash = `#read/${event.target.value}`; });
 $('prev-surah').addEventListener('click', () => { location.hash = `#read/${readerSurah - 1}`; });
@@ -712,6 +746,77 @@ $('tafsir-book').addEventListener('change', event => {
   prefs.tafsir = event.target.value;
   savePrefs();
   showTafsir(tafsirPos.s, tafsirPos.a);
+});
+
+
+/* ---------- Tafsir bottom sheet ---------- */
+let sheetPos = null;
+let sheetToken = 0;
+
+function fillSheetBookSelect() {
+  const select = $('sheet-tafsir-book');
+  if (!select) return;
+  select.replaceChildren();
+  const order = prefs.lang === 'ar' ? ['ar', 'en'] : ['en', 'ar'];
+  order.forEach(lang => {
+    const group = document.createElement('optgroup');
+    group.label = t(lang === 'ar' ? 'tafsir.groupAr' : 'tafsir.groupEn');
+    TAFSIRS.filter(book => book.lang === lang).forEach(book => {
+      const option = el('option', '', book.name[prefs.lang]);
+      option.value = book.id;
+      group.append(option);
+    });
+    select.append(group);
+  });
+  select.value = prefs.tafsir;
+}
+
+function openTafsirSheet(s, a) {
+  if (!validVerse(s, a)) return;
+  sheetPos = { s, a };
+  const sheet = $('tafsir-sheet');
+  $('sheet-ref').textContent = `${surahName(s)} - ${toNum(s)}:${toNum(a)}`;
+  $('sheet-full-page').href = `#tafsir/${s}/${a}`;
+  fillSheetBookSelect();
+  if (!sheet.open) sheet.showModal();
+  renderSheet();
+}
+
+async function renderSheet() {
+  if (!sheetPos) return;
+  const token = ++sheetToken;
+  const { s, a } = sheetPos;
+  const verseBox = $('sheet-verse');
+  const commentary = $('sheet-commentary');
+  const book = TAFSIRS.find(item => item.id === $('sheet-tafsir-book').value) || TAFSIRS.find(item => item.id === prefs.tafsir) || TAFSIRS[0];
+  verseBox.replaceChildren(loadingBox());
+  commentary.replaceChildren(loadingBox());
+  try {
+    const verse = await getVerse(s, a);
+    if (token !== sheetToken) return;
+    verseBox.replaceChildren(verseText(verse, s));
+  } catch {
+    if (token === sheetToken) verseBox.replaceChildren(errorBox(() => renderSheet()));
+  }
+  try {
+    const text = await loadTafsir(book, s, a);
+    if (token !== sheetToken) return;
+    const card = el('article', 'tafsir-card sheet-commentary');
+    card.append(el('h2', '', book.name[prefs.lang]), el('p', 'meta', [book.author ? book.author[prefs.lang] : '', t('tafsir.verseLabel', { ref: refKey(s, a) })].filter(Boolean).join(' - ')));
+    const body = el('div', 'tafsir-text', text || t('tafsir.empty'));
+    if (text) { body.lang = book.lang; body.dir = book.lang === 'ar' ? 'rtl' : 'ltr'; }
+    card.append(body);
+    commentary.replaceChildren(card);
+  } catch {
+    if (token === sheetToken) commentary.replaceChildren(errorBox(() => renderSheet()));
+  }
+}
+
+$('sheet-tafsir-book').addEventListener('change', renderSheet);
+$('close-tafsir-sheet').addEventListener('click', () => $('tafsir-sheet').close());
+$('sheet-full-page').addEventListener('click', () => $('tafsir-sheet').close());
+$('tafsir-sheet').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
 });
 
 /* ---------- Explore ---------- */
@@ -932,12 +1037,208 @@ function fillBookSelect() {
   select.value = prefs.tafsir;
 }
 
+
+
+/* ---------- Installable app & daily reminders ---------- */
+let installPrompt = null;
+let notificationTimer = null;
+let serviceWorkerRegistration = null;
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  $('install-app').hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  $('install-app').hidden = true;
+});
+$('install-app').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  await installPrompt.prompt();
+  const choice = await installPrompt.userChoice;
+  if (choice.outcome === 'accepted') $('install-app').hidden = true;
+  installPrompt = null;
+});
+
+function notificationsAvailable() {
+  return 'Notification' in window && 'serviceWorker' in navigator && window.isSecureContext;
+}
+
+function nextNotificationDate(from = new Date()) {
+  const [hours, minutes] = prefs.notificationTime.split(':').map(Number);
+  const next = new Date(from);
+  next.setHours(hours, minutes, 0, 0);
+  if (next <= from) next.setDate(next.getDate() + 1);
+  return next;
+}
+
+async function notificationPayload(date = new Date()) {
+  const { s, a } = dailyReference(date);
+  const verse = await getVerse(s, a);
+  const bodyText = prefs.lang === 'ar' ? verse.ar : verse.en;
+  return { ref: refKey(s, a), ar: verse.ar, en: verse.en, body: bodyText.slice(0, 500), lang: prefs.lang };
+}
+
+async function postWorkerConfig() {
+  if (!serviceWorkerRegistration) return;
+  serviceWorkerRegistration.active?.postMessage({
+    type: 'DAILY_CONFIG',
+    config: { enabled: prefs.notifications, time: prefs.notificationTime, lang: prefs.lang }
+  });
+  if ('PeriodicSyncManager' in window && prefs.notifications) {
+    try {
+      const permission = await serviceWorkerRegistration.periodicSync.register('daily-ayah', { minInterval: 24 * 60 * 60 * 1000 });
+      return permission;
+    } catch { /* The app falls back to triggers and foreground checks. */ }
+  }
+}
+
+
+async function clearDailyNotifications() {
+  if (!serviceWorkerRegistration) return;
+  try {
+    const notifications = await serviceWorkerRegistration.getNotifications({ includeTriggered: true });
+    notifications.filter(note => note.tag.startsWith('daily-ayah-')).forEach(note => note.close());
+  } catch { /* Older browsers can still clear currently shown notifications. */ }
+}
+
+async function scheduleDailyTriggers() {
+  const Trigger = window.TimestampTrigger || window.NotificationTrigger;
+  if (!serviceWorkerRegistration || !Trigger || !prefs.notifications) return false;
+  await clearDailyNotifications();
+  let scheduled = 0;
+  const base = new Date();
+  for (let day = 0; day < 21; day++) {
+    const date = nextNotificationDate(base);
+    date.setDate(date.getDate() + day);
+    const key = dailyKey(date);
+    try {
+      const payload = await notificationPayload(date);
+      await serviceWorkerRegistration.showNotification(t('notify.notificationTitle'), {
+        body: `${payload.body}\n${payload.ref}`,
+        tag: `daily-ayah-${key}`,
+        icon: './icons/app-icon.svg',
+        badge: './icons/app-icon.svg',
+        data: { url: './#home', ref: payload.ref },
+        showTrigger: new Trigger(date.getTime())
+      });
+      scheduled += 1;
+    } catch { break; }
+  }
+  return scheduled > 0;
+}
+
+async function sendForegroundNotification() {
+  if (!prefs.notifications || Notification.permission !== 'granted' || document.hidden) return;
+  const key = dailyKey();
+  if (localStorage.getItem('ayah-last-notified') === key) return;
+  try {
+    const reg = serviceWorkerRegistration || await navigator.serviceWorker.ready;
+    reg.active?.postMessage({ type: 'TEST_NOTIFICATION', payload: { ...(await notificationPayload()), lang: prefs.lang } });
+    localStorage.setItem('ayah-last-notified', key);
+  } catch { /* The user still sees the daily verse on launch. */ }
+}
+
+function scheduleForegroundCheck() {
+  clearTimeout(notificationTimer);
+  if (!prefs.notifications) return;
+  const delay = Math.max(1000, nextNotificationDate().getTime() - Date.now());
+  notificationTimer = window.setTimeout(async () => {
+    await sendForegroundNotification();
+    scheduleForegroundCheck();
+  }, Math.min(delay, 2147483647));
+}
+
+function updateNotificationUI(detail) {
+  const button = $('enable-notifications');
+  const input = $('notification-time');
+  const status = $('notification-status');
+  input.value = prefs.notificationTime;
+  button.disabled = false;
+  if (!notificationsAvailable()) {
+    status.textContent = t('notify.unsupported');
+    button.disabled = true;
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    status.textContent = t('notify.denied');
+    button.textContent = t('notify.openSettings');
+    return;
+  }
+  if (prefs.notifications && Notification.permission === 'granted') {
+    button.textContent = t('notify.disable');
+    status.textContent = detail || t('notify.enabledAt', { time: prefs.notificationTime });
+  } else {
+    button.textContent = t('notify.enable');
+    status.textContent = detail || t('notify.ready');
+  }
+}
+
+async function configureNotifications() {
+  if (!notificationsAvailable()) return;
+  if (prefs.notifications) {
+    prefs.notifications = false;
+    savePrefs();
+    await clearDailyNotifications();
+    updateNotificationUI();
+    scheduleForegroundCheck();
+    await postWorkerConfig();
+    return;
+  }
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (permission !== 'granted') {
+    updateNotificationUI(t('notify.denied'));
+    return;
+  }
+  prefs.notifications = true;
+  prefs.notificationTime = $('notification-time').value || prefs.notificationTime;
+  savePrefs();
+  await postWorkerConfig();
+  const exact = await scheduleDailyTriggers();
+  scheduleForegroundCheck();
+  updateNotificationUI(exact ? t('notify.enabledAt', { time: prefs.notificationTime }) : t('notify.bestEffort'));
+}
+
+$('enable-notifications').addEventListener('click', configureNotifications);
+$('notification-time').addEventListener('change', async event => {
+  prefs.notificationTime = event.target.value || prefs.notificationTime;
+  savePrefs();
+  await postWorkerConfig();
+  if (prefs.notifications) { await clearDailyNotifications(); await scheduleDailyTriggers(); }
+  scheduleForegroundCheck();
+  updateNotificationUI();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && prefs.notifications) {
+    const [hour, minute] = prefs.notificationTime.split(':').map(Number);
+    const now = new Date();
+    if (now.getHours() * 60 + now.getMinutes() >= hour * 60 + minute) sendForegroundNotification();
+  }
+});
+
+async function startMobileApp() {
+  try {
+    serviceWorkerRegistration = await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    serviceWorkerRegistration = await navigator.serviceWorker.ready;
+    await postWorkerConfig();
+    if (prefs.notifications && Notification.permission === 'granted') await scheduleDailyTriggers();
+  } catch {
+    serviceWorkerRegistration = null;
+  }
+  updateNotificationUI();
+  scheduleForegroundCheck();
+}
+
 /* ---------- Global rendering ---------- */
 function renderAll() {
   applyI18n();
   updateToggles();
   fillSurahSelects();
   fillBookSelect();
+  fillSheetBookSelect();
+  updateNotificationUI();
   applyView();
   applySize();
   renderExplore();
@@ -976,3 +1277,5 @@ captureEnglish();
 applyTheme();
 renderAll();
 route();
+if ('serviceWorker' in navigator) startMobileApp();
+else updateNotificationUI();
